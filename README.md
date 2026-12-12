@@ -15,6 +15,7 @@ cloud API. Everything else reads from the API.
 | `hub-app/` | Android app (Kotlin). Foreground service: BLE link, frame decoder, uploader, auto-start on boot. |
 | `worker/` | Cloudflare Worker + D1 database. `POST /api/reading`, `GET /api/latest`, `GET /api/history`, plus optional Tuya plug switching. |
 | `viewer/` | Single static web page. Shows the live percentage, a 24 h chart, and a "hub offline" warning. |
+| `viewer-app/` | Native Android viewer (Kotlin): same screen as the web page, plus background low-battery and hub-offline notifications. |
 | `docs/` | Illustrated guide (PDF) explaining the whole system. |
 
 ## 1. Deploy the cloud API
