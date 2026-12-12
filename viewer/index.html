@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battery</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f172a; color: #e2e8f0; font-family: system-ui, sans-serif; }
+  main { width: min(92vw, 420px); text-align: center; }
+  #soc { font-size: 96px; font-weight: 700; line-height: 1; }
+  #soc.stale { color: #ef4444; }
+  #status { margin-top: 8px; color: #94a3b8; }
+  canvas { width: 100%; height: 160px; margin-top: 24px; }
+  form { display: grid; gap: 8px; }
+  input, button { padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: inherit; font-size: 16px; }
+  button { background: #0ea5e9; border: 0; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <form id="setup" hidden>
+    <input id="api" placeholder="https://battery-relay.your-name.workers.dev" autocomplete="off">
+    <input id="key" placeholder="View key" type="password" autocomplete="off">
+    <button>Save</button>
+  </form>
+  <section id="live" hidden>
+    <div id="soc">--</div>
+    <div id="status">loading</div>
+    <canvas id="chart" width="840" height="320"></canvas>
+  </section>
+</main>
+<script>
+const REFRESH_MS = 5000;
+const $ = (id) => document.getElementById(id);
+const cfg = () => ({ api: localStorage.api, key: localStorage.key });
+
+async function call(path) {
+  const { api, key } = cfg();
+  const res = await fetch(api.replace(/\/$/, "") + path, { headers: { "x-view-key": key } });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+function ago(seconds) {
+  if (seconds < 90) return seconds + " s ago";
+  if (seconds < 5400) return Math.round(seconds / 60) + " min ago";
+  return Math.round(seconds / 3600) + " h ago";
+}
+
+function draw(readings) {
+  const c = $("chart"), g = c.getContext("2d");
+  g.clearRect(0, 0, c.width, c.height);
+  if (readings.length < 2) return;
+  const t0 = readings[0].t, span = readings[readings.length - 1].t - t0 || 1;
+  g.strokeStyle = "#38bdf8"; g.lineWidth = 3; g.beginPath();
+  readings.forEach((r, i) => {
+    const x = ((r.t - t0) / span) * c.width, y = c.height - (r.soc / 100) * c.height;
+    i ? g.lineTo(x, y) : g.moveTo(x, y);
+  });
+  g.stroke();
+}
+
+async function refresh() {
+  try {
+    const [latest, history] = await Promise.all([call("/api/latest"), call("/api/history?hours=24")]);
+    $("soc").textContent = latest.soc + "%";
+    $("soc").classList.toggle("stale", latest.stale);
+    $("status").textContent = latest.stale ? "hub offline - last reading " + ago(latest.ageSeconds) : "updated " + ago(latest.ageSeconds);
+    draw(history.readings);
+  } catch (e) {
+    $("status").textContent = "cannot reach the server (" + e.message + ")";
+  }
+}
+
+function start() {
+  const ready = cfg().api && cfg().key;
+  $("setup").hidden = ready; $("live").hidden = !ready;
+  if (ready) { refresh(); setInterval(refresh, REFRESH_MS); }
+}
+
+$("setup").addEventListener("submit", (e) => {
+  e.preventDefault();
+  localStorage.api = $("api").value.trim(); localStorage.key = $("key").value.trim();
+  start();
+});
+start();
+</script>
+</body>
+</html>

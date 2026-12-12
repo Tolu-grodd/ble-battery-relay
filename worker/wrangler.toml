@@ -1,0 +1,20 @@
+name = "battery-relay"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "battery"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+
+[vars]
+# Optional Tuya switching. Use the API host of the data centre your Tuya project was created in.
+TUYA_BASE_URL = "https://openapi.tuyaeu.com"
+TUYA_DEVICE_IDS = ""            # comma-separated device ids, e.g. "bf12...,bf34..."
+TUYA_DAILY_SOFT_LIMIT = "500"   # reads stop at this many calls a day
+TUYA_DAILY_HARD_LIMIT = "800"   # commands stop at this many calls a day
+
+# Secrets (never committed):
+#   wrangler secret put TUYA_ACCESS_ID / TUYA_ACCESS_SECRET - only if you use Tuya switching
+#   wrangler secret put HUB_KEY    - used by the hub phone to POST readings
+#   wrangler secret put VIEW_KEY   - used by the viewer to read them
